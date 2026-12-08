@@ -1,35 +1,74 @@
 import { Router, Request, Response } from 'express';
 import asyncHandler from '../middleware/asyncHandler';
 import authenticate from '../middleware/authenticate';
-import { NotFoundError, ValidationError } from '../errors/AppErrors';
+import { UserService } from '../services/userService';
+import { UserRepository } from '../repositories/userRepository';
 
 const router = Router();
 
-const users = [
-  { id: '1', name: 'Jagdish', role: 'admin',  email: 'jagdish@example.com' },
-  { id: '2', name: 'John',    role: 'viewer', email: 'john@example.com' },
-];
+// Create an instance of UserService with a UserRepository
+const userService = new UserService(new UserRepository());
 
-// GET all users
-router.get('/', authenticate, asyncHandler(async (req: Request, res: Response) => {
-  res.json({ data: users, count: users.length });
-}));
+// Route to get all users
+router.get(
+    '/',
+    authenticate,
+    asyncHandler(async (req: Request, res: Response) => {
+        /** Get all users using the UserService and return them in the response. */  
+        const users = await userService.getAllUsers();
+      
+        res.json({ data: users, count: users.length });
+    })
+);
 
-// GET user by id
-router.get('/:id', authenticate, asyncHandler(async (req: Request, res: Response) => {
-  const user = users.find(u => u.id === req.params.id);
-  if (!user) throw new NotFoundError(`User with id ${req.params.id} not found`);
-  res.json({ data: user });
-}));
+// Route to get a user by ID
+router.get(
+    '/:id',
+    authenticate,
+    asyncHandler(async (req: Request, res: Response) => {
+        /** Get a user by ID using the UserService and return it in the response. */
+        const user = await userService.getUserById(Number(req.params.id));
+        
+        res.json({ data: user });
+    })
+);
 
-// POST create user
-router.post('/', authenticate, asyncHandler(async (req: Request, res: Response) => {
-  const { name, email, role } = req.body;
-  if (!name)  throw new ValidationError('name is required');
-  if (!email) throw new ValidationError('email is required');
-  const newUser = { id: String(users.length + 1), name, email, role: role || 'viewer' };
-  users.push(newUser);
-  res.status(201).json({ data: newUser });
-}));
+
+// Route to create a new user
+router.post(
+    '/',
+    authenticate,
+    asyncHandler(async (req: Request, res: Response) => {
+        /** Create a new user using the UserService and return it in the response. */
+        const user = await userService.createUser(req.body);
+        
+        res.status(201).json({ data: user });
+    })
+);
+
+// Route to update a user by ID
+router.put(
+    '/:id',
+    authenticate,
+    asyncHandler(async (req: Request, res: Response) => {
+        /** Update a user by ID using the UserService and return the updated user in the response. */
+        const user = await userService.updateUser(Number(req.params.id), req.body);
+        
+        res.json({ data: user });
+    })
+);
+
+
+// Route to delete a user by ID
+router.delete(
+    '/:id',
+    authenticate,
+    asyncHandler(async (req: Request, res: Response) => {
+        /** Delete a user by ID using the UserService. */
+        await userService.deleteUser(Number(req.params.id));
+        
+        res.status(204).send();
+    })
+);
 
 export default router;

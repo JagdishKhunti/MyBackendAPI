@@ -5,6 +5,7 @@ import dotenv from 'dotenv';
 import logger from './middleware/logger';
 import errorHandler from './middleware/errorHandler';
 import userRoutes from './routes/userRoutes';
+import sequelize from './database';
 
 dotenv.config();
 
@@ -28,6 +29,15 @@ app.use((_req, res) => {
 // Error handler - must be last
 app.use(errorHandler);
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-});
+// Connect to database then start server
+sequelize.sync({ alter: true })
+  .then(() => {
+    console.log('Database connected and synced');
+    app.listen(PORT, () => {
+      console.log(`Server running on http://localhost:${PORT}`);
+    });
+  })
+  .catch((err) => {
+    console.error('Failed to connect to database:', err);
+    process.exit(1);
+  });

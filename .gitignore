@@ -21,3 +21,12 @@ logs/
 # OS files
 .DS_Store
 Thumbs.db
+/src/generated/prisma
+
+# AI tool skills
+.claude/
+.agents/
+.windsurf/
+.cursor/
+.devin/
+skills-lock.json
